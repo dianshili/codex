@@ -227,6 +227,20 @@ fn guardian_decisions_map_to_elicitation_responses_without_session_state() {
     );
     assert_eq!(
         mcp_elicitation_response_from_guardian_decision_parts(
+            ReviewDecision::ApprovedForSession,
+            /*denial_message*/ None,
+        ),
+        ElicitationResponse {
+            action: ElicitationAction::Accept,
+            content: Some(json!({})),
+            meta: Some(json!({
+                "approvals_reviewer": ApprovalsReviewer::AutoReview,
+                "persist": "session",
+            })),
+        }
+    );
+    assert_eq!(
+        mcp_elicitation_response_from_guardian_decision_parts(
             ReviewDecision::Denied,
             Some("Denied by Guardian".to_string()),
         ),

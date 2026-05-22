@@ -10,6 +10,8 @@ use codex_protocol::mcp_approval_meta::APPROVALS_REVIEWER_KEY as MCP_ELICITATION
 use codex_protocol::mcp_approval_meta::CONNECTOR_DESCRIPTION_KEY as MCP_ELICITATION_CONNECTOR_DESCRIPTION_KEY;
 use codex_protocol::mcp_approval_meta::CONNECTOR_ID_KEY as MCP_ELICITATION_CONNECTOR_ID_KEY;
 use codex_protocol::mcp_approval_meta::CONNECTOR_NAME_KEY as MCP_ELICITATION_CONNECTOR_NAME_KEY;
+use codex_protocol::mcp_approval_meta::PERSIST_KEY as MCP_ELICITATION_PERSIST_KEY;
+use codex_protocol::mcp_approval_meta::PERSIST_SESSION as MCP_ELICITATION_PERSIST_SESSION;
 use codex_protocol::mcp_approval_meta::REQUEST_TYPE_APPROVAL_REQUEST as MCP_ELICITATION_REQUEST_TYPE_APPROVAL_REQUEST;
 use codex_protocol::mcp_approval_meta::REQUEST_TYPE_KEY as MCP_ELICITATION_REQUEST_TYPE_KEY;
 use codex_protocol::mcp_approval_meta::TOOL_DESCRIPTION_KEY as MCP_ELICITATION_TOOL_DESCRIPTION_KEY;
@@ -636,13 +638,16 @@ fn mcp_elicitation_response_from_guardian_decision_parts(
     denial_message: Option<String>,
 ) -> ElicitationResponse {
     match decision {
-        ReviewDecision::Approved
-        | ReviewDecision::ApprovedForSession
-        | ReviewDecision::ApprovedExecpolicyAmendment { .. }
+        ReviewDecision::Approved | ReviewDecision::ApprovedExecpolicyAmendment { .. }
         | ReviewDecision::NetworkPolicyAmendment { .. } => ElicitationResponse {
             action: ElicitationAction::Accept,
             content: Some(serde_json::json!({})),
             meta: Some(mcp_elicitation_auto_meta()),
+        },
+        ReviewDecision::ApprovedForSession => ElicitationResponse {
+            action: ElicitationAction::Accept,
+            content: Some(serde_json::json!({})),
+            meta: Some(mcp_elicitation_auto_meta_with_persist_session()),
         },
         ReviewDecision::Denied => mcp_elicitation_decline_with_message(
             denial_message.unwrap_or_else(|| "Guardian denied this request.".to_string()),
@@ -680,6 +685,13 @@ fn mcp_elicitation_decline_without_message() -> ElicitationResponse {
 fn mcp_elicitation_auto_meta() -> serde_json::Value {
     serde_json::json!({
         MCP_ELICITATION_APPROVALS_REVIEWER_KEY: ApprovalsReviewer::AutoReview,
+    })
+}
+
+fn mcp_elicitation_auto_meta_with_persist_session() -> serde_json::Value {
+    serde_json::json!({
+        MCP_ELICITATION_APPROVALS_REVIEWER_KEY: ApprovalsReviewer::AutoReview,
+        MCP_ELICITATION_PERSIST_KEY: MCP_ELICITATION_PERSIST_SESSION,
     })
 }
 
